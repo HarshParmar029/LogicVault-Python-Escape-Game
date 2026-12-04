@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LogicVault – Escape Challenge</title>
+<style>
+:root{
+  --bg1:#0b1020;--bg2:#1a1040;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);
+  --text:#eef1ff;--muted:#9aa4c7;--accent:#7c5cff;--accent2:#22d3ee;--ok:#34d399;--bad:#fb7185;--gold:#fbbf24;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--text);
+  background:radial-gradient(1200px 600px at 15% -10%,#3b2a8c55,transparent),
+             radial-gradient(900px 500px at 100% 100%,#0891b255,transparent),
+             linear-gradient(160deg,var(--bg1),var(--bg2));
+  display:flex;flex-direction:column;align-items:center;padding:24px 16px}
+header{text-align:center;margin-bottom:18px}
+h1{font-size:clamp(2rem,6vw,3.2rem);letter-spacing:1px;
+  background:linear-gradient(90deg,var(--accent2),var(--accent),#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:.9rem;margin-top:6px}
+.card{width:100%;max-width:640px;background:var(--card);border:1px solid var(--line);border-radius:22px;
+  padding:28px;backdrop-filter:blur(14px);box-shadow:0 20px 60px #0008}
+.hidden{display:none!important}
+.vault{width:130px;height:130px;margin:0 auto 14px;display:block}
+.vault .wheel{transform-origin:65px 65px;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.vault.spin .wheel{transform:rotate(540deg)}
+input[type=text]{width:100%;padding:15px 18px;font-size:1.15rem;border-radius:14px;border:1px solid var(--line);
+  background:#0006;color:var(--text);outline:none;transition:.2s}
+input[type=text]:focus{border-color:var(--accent2);box-shadow:0 0 0 4px #22d3ee22}
+.btn{cursor:pointer;border:0;border-radius:14px;padding:14px 22px;font-size:1.05rem;font-weight:600;color:#fff;
+  background:linear-gradient(135deg,var(--accent),#4f46e5);transition:.2s;box-shadow:0 8px 24px #7c5cff55}
+.btn:hover{transform:translateY(-2px)}
+.btn.alt{background:#ffffff14;box-shadow:none;border:1px solid var(--line)}
+.btn.block{width:100%;margin-top:12px}
+.row{display:flex;gap:12px}.row .btn{flex:1}
+.hint{color:var(--muted);font-size:.85rem;text-align:center;margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.stat{background:#0004;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums}
+.stat span{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.stat.pen b{color:var(--bad)}
+.steps{display:flex;gap:8px;margin-bottom:20px}
+.step{flex:1;text-align:center;font-size:.75rem;color:var(--muted)}
+.step i{display:block;height:8px;border-radius:99px;background:#ffffff1f;margin-bottom:6px;transition:.4s}
+.step.done i{background:var(--ok)}.step.now i{background:linear-gradient(90deg,var(--accent),var(--accent2));animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.45}}
+.room-title{font-size:1.5rem;font-weight:700;margin-bottom:4px}
+.badge{display:inline-block;font-size:.72rem;padding:3px 10px;border-radius:99px;background:#7c5cff33;color:#c4b5fd;margin-bottom:10px}
+.question{font-size:1.1rem;color:#dfe4ff;margin:8px 0 14px}
+.seq{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:6px 0 18px}
+.seq span{min-width:52px;padding:12px 14px;text-align:center;font-size:1.3rem;font-weight:700;border-radius:12px;
+  background:linear-gradient(160deg,#ffffff1c,#ffffff08);border:1px solid var(--line)}
+.seq span.q{background:linear-gradient(135deg,var(--accent),var(--accent2));border:0}
+.clue{font-family:Consolas,"Courier New",monospace;background:#000a;border:1px dashed var(--accent2);
+  color:#a5f3fc;border-radius:12px;padding:16px;margin-bottom:16px;font-size:1.1rem;line-height:1.7;text-align:center}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;cursor:pointer;
+  background:#ffffff0d;border:1px solid var(--line);color:var(--text);font-size:1.15rem;transition:.2s;text-align:left}
+.opt:hover{border-color:var(--accent2);transform:translateX(4px)}
+.opt b{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--accent)}
+.feedback{min-height:26px;margin-top:14px;text-align:center;font-weight:600}
+.feedback.ok{color:var(--ok)}.feedback.bad{color:var(--bad)}
+.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.big{font-size:3rem;text-align:center}
+.result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{padding:11px 8px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:1px}
+tr.top td:first-child{font-size:1.3rem}
+.empty{text-align:center;color:var(--muted);padding:22px}
+h2{margin-bottom:10px}
+canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:10}
+footer{margin-top:22px;color:var(--muted);font-size:.8rem;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<header>
+  <h1>🔐 LogicVault</h1>
+  <p class="sub">ICT 3SEM · PWP · HARSH PARMAR · 92500133012</p>
+</header>
+
+<!-- MENU -->
+<section id="menu" class="card">
+  <svg class="vault" id="vaultMenu" viewBox="0 0 130 130">
+    <circle cx="65" cy="65" r="60" fill="#1e1b4b" stroke="#7c5cff" stroke-width="4"/>
+    <circle cx="65" cy="65" r="44" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
+    <g class="wheel" stroke="#fbbf24" stroke-width="5" stroke-linecap="round">
+      <line x1="65" y1="35" x2="65" y2="95"/><line x1="35" y1="65" x2="95" y2="65"/>
+      <line x1="44" y1="44" x2="86" y2="86"/><line x1="86" y1="44" x2="44" y2="86"/>
+    </g>
+    <circle cx="65" cy="65" r="10" fill="#fbbf24"/>
+  </svg>
+  <p class="question" style="text-align:center">You are locked inside. Four rooms. Four puzzles.<br>Escape as fast as you can!</p>
+  <input type="text" id="nameInput" maxlength="20" placeholder="Enter your name" autocomplete="off">
+  <button class="btn block" id="startBtn">🚀 Start Game</button>
+  <div class="row" style="margin-top:12px">
+    <button class="btn alt" id="lbBtn">🏆 Leaderboard</button>
+  </div>
+  <p class="hint">Wrong or invalid answer = +10 s penalty · type <b>quit</b> anytime to leave</p>
+</section>
+
+<!-- GAME -->
+<section id="game" class="card hidden">
+  <div class="stats">
+    <div class="stat"><b id="tTime">0.0</b><span>Time (s)</span></div>
+    <div class="stat pen"><b id="tPen">+0</b><span>Penalty (s)</span></div>
+    <div class="stat"><b id="tTotal">0.0</b><span>Escape time</span></div>
+  </div>
+  <div class="steps" id="steps"></div>
+  <svg class="vault" id="vaultGame" viewBox="0 0 130 130" style="width:90px;height:90px">
+    <circle cx="65" cy="65" r="60" fill="#1e1b4b" stroke="#7c5cff" stroke-width="4"/>
+    <circle cx="65" cy="65" r="44" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
+    <g class="wheel" stroke="#fbbf24" stroke-width="5" stroke-linecap="round">
+      <line x1="65" y1="35" x2="65" y2="95"/><line x1="35" y1="65" x2="95" y2="65"/>
+      <line x1="44" y1="44" x2="86" y2="86"/><line x1="86" y1="44" x2="44" y2="86"/>
+    </g>
+    <circle cx="65" cy="65" r="10" fill="#fbbf24"/>
+  </svg>
+  <div id="puzzle"></div>
+  <div class="feedback" id="feedback"></div>
+  <button class="btn alt block" id="quitBtn">🚪 Quit (no score saved)</button>
+</section>
+
+<!-- RESULT -->
+<section id="result" class="card hidden">
+  <div class="big">🎉🔓</div>
+  <h2 style="text-align:center" id="resTitle">You escaped!</h2>
+  <p class="hint" id="resRank"></p>
+  <div class="result-grid">
+    <div class="stat"><b id="rTime">0</b><span>Time (s)</span></div>
+    <div class="stat pen"><b id="rPen">0</b><span>Penalty (s)</span></div>
+    <div class="stat"><b id="rTotal">0</b><span>Escape time</span></div>
+  </div>
+  <div class="row">
+    <button class="btn" id="againBtn">🔁 Play again</button>
+    <button class="btn alt" id="resLbBtn">🏆 Leaderboard</button>
+  </div>
+</section>
+
+<!-- LEADERBOARD -->
+<section id="board" class="card hidden">
+  <h2>🏆 Top 5 Fastest Escapes</h2>
+  <div id="boardBody"></div>
+  <button class="btn alt block" id="backBtn">⬅ Back</button>
+</section>
+
+<footer>LogicVault · Python + HTML · Harsh Parmar (92500133012)</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+let sid = null, startAt = 0, penaltySec = 0, timerId = null, room = 1, busy = false;
+
+function show(id){ ["menu","game","result","board"].forEach(s => $(s).classList.toggle("hidden", s !== id)); }
+async function api(path, body){
+  const opt = body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {};
+  const r = await fetch(path, opt);
+  return {code:r.status, data: await r.json()};
+}
+function esc(t){ return String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* ---------- timer ---------- */
+function tick(){
+  const el = (performance.now() - startAt) / 1000;
+  $("tTime").textContent = el.toFixed(1);
+  $("tPen").textContent = "+" + penaltySec;
+  $("tTotal").textContent = (el + penaltySec).toFixed(1);
+}
+function startTimer(elapsed){
+  startAt = performance.now() - elapsed * 1000;
+  clearInterval(timerId); timerId = setInterval(tick, 100); tick();
+}
+function stopTimer(){ clearInterval(timerId); }
+
+/* ---------- steps ---------- */
+function drawSteps(){
+  const names = ["Prime Door","Fibonacci Lock","Triangle Gate","Secret File"];
+  $("steps").innerHTML = names.map((n,i) =>
+    `<div class="step ${i+1<room?"done":i+1===room?"now":""}"><i></i>${i+1}. ${n}</div>`).join("");
+}
+
+/* ---------- render puzzle ---------- */
+function render(p){
+  room = p.room; drawSteps();
+  let h = `<span class="badge">ROOM ${p.room} / 4</span><div class="room-title">${esc(p.title)}</div>`;
+  h += `<div class="question">${esc(p.text)}</div>`;
+  if(p.sequence){
+    h += `<div class="seq">${p.sequence.map(n=>`<span>${n}</span>`).join("")}<span class="q">?</span></div>`;
+  }
+  if(p.clue){ h += `<div class="clue">📄 ${esc(p.clue)}</div>`; }
+  if(p.kind === "choice"){
+    h += `<div class="opts">${p.options.map((o,i)=>
+      `<button class="opt" data-l="${"ABC"[i]}"><b>${"ABC"[i]}</b>${esc(o)}</button>`).join("")}</div>`;
+  } else {
+    h += `<input type="text" id="ans" placeholder="Type your answer…" autocomplete="off">
+          <button class="btn block" id="goBtn">🔑 Open Door</button>`;
+  }
+  $("puzzle").innerHTML = h;
+  $("feedback").textContent = ""; $("feedback").className = "feedback";
+  document.querySelectorAll(".opt").forEach(b => b.onclick = () => submit(b.dataset.l));
+  const a = $("ans");
+  if(a){ a.focus(); a.onkeydown = e => { if(e.key === "Enter") submit(a.value); }; $("goBtn").onclick = () => submit(a.value); }
+}
+
+/* ---------- actions ---------- */
+async function start(){
+  const name = $("nameInput").value.trim();
+  if(name.toLowerCase() === "quit") return;
+  if(!name){ $("nameInput").focus(); $("nameInput").classList.add("shake");
+    setTimeout(()=>$("nameInput").classList.remove("shake"),500); return; }
+  const {code, data} = await api("/api/start", {name});
+  if(code !== 200) return alert(data.error);
+  sid = data.sid; penaltySec = 0; room = 1;
+  show("game"); render(data.puzzle); startTimer(0);
+}
+
+async function submit(value){
+  if(busy) return;
+  value = String(value).trim();
+  if(value.toLowerCase() === "quit") return quit();
+  busy = true;
+  const {code, data} = await api("/api/answer", {sid, answer:value});
+  busy = false;
+  if(code !== 200){ alert(data.error); return toMenu(); }
+  const fb = $("feedback");
+  if(data.status === "wrong" || data.status === "invalid"){
+    penaltySec = data.penalty_seconds;
+    fb.textContent = (data.status === "wrong" ? "❌ Wrong." : "⚠️ Invalid input.") + " 10-second penalty.";
+    fb.className = "feedback bad";
+    $("game").classList.remove("shake"); void $("game").offsetWidth; $("game").classList.add("shake");
+    tick();
+    const a = $("ans"); if(a){ a.select(); a.focus(); }
+    return;
+  }
+  penaltySec = data.penalty_seconds ?? penaltySec;
+  fb.textContent = "✅ Door opened!"; fb.className = "feedback ok";
+  $("vaultGame").classList.add("spin");
+  if(data.status === "escaped"){ stopTimer(); setTimeout(()=>finish(data), 900); return; }
+  setTimeout(()=>{ $("vaultGame").classList.remove("spin"); render(data.puzzle); }, 1000);
+}
+
+function finish(d){
+  $("vaultGame").classList.remove("spin");
+  $("rTime").textContent = d.time_taken;
+  $("rPen").textContent = d.penalty_seconds;
+  $("rTotal").textContent = d.escape_time;
+  $("resTitle").textContent = `You escaped, ${d.name}!`;
+  $("resRank").textContent = `Your rank on the leaderboard: #${d.rank}`;
+  show("result"); confetti();
+}
+
+async function quit(){
+  if(sid) await api("/api/quit", {sid});
+  sid = null; stopTimer(); toMenu();
+  $("menu").querySelector(".hint").innerHTML = "You quit the game. <b>No score saved.</b>";
+}
+function toMenu(){ stopTimer(); show("menu"); $("nameInput").focus(); }
+
+async function showBoard(){
+  const {data} = await api("/api/leaderboard");
+  const medals = ["🥇","🥈","🥉"];
+  $("boardBody").innerHTML = data.rows.length
+    ? `<table><tr><th>Rank</th><th>Name</th><th>Time (s)</th><th>Date</th></tr>${
+        data.rows.map(r=>`<tr class="${r.rank<=3?"top":""}"><td>${medals[r.rank-1]||r.rank}</td>
+        <td>${esc(r.name)}</td><td>${r.time.toFixed(1)}</td><td>${esc(r.date)}</td></tr>`).join("")}</table>`
+    : `<div class="empty">No scores yet. Be the first to escape!</div>`;
+  show("board");
+}
+
+/* ---------- confetti ---------- */
+function confetti(){
+  const c = $("fx"), x = c.getContext("2d");
+  c.width = innerWidth; c.height = innerHeight;
+  const cols = ["#7c5cff","#22d3ee","#fbbf24","#34d399","#f472b6"];
+  const ps = Array.from({length:160}, () => ({x:Math.random()*c.width, y:-20-Math.random()*c.height*.5,
+    r:4+Math.random()*6, vy:2+Math.random()*4, vx:-2+Math.random()*4, col:cols[Math.random()*5|0], a:Math.random()*6}));
+  let f = 0;
+  (function loop(){
+    x.clearRect(0,0,c.width,c.height);
+    ps.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.a+=.1; x.fillStyle=p.col;
+      x.save(); x.translate(p.x,p.y); x.rotate(p.a); x.fillRect(-p.r,-p.r/2,p.r*2,p.r); x.restore(); });
+    if(++f < 260) requestAnimationFrame(loop); else x.clearRect(0,0,c.width,c.height);
+  })();
+}
+
+$("startBtn").onclick = start;
+$("nameInput").onkeydown = e => { if(e.key === "Enter") start(); };
+$("lbBtn").onclick = showBoard; $("resLbBtn").onclick = showBoard;
+$("quitBtn").onclick = quit; $("backBtn").onclick = toMenu; $("againBtn").onclick = toMenu;
+</script>
+</body>
+</html>
